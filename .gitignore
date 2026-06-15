@@ -1,0 +1,20 @@
+# 忽略 CMake 编译产物
+build/
+CMakeCache.txt
+CMakeFiles/
+Makefile
+*.cmake
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.tlog
+*.lastbuildstate
+
+# 忽略 VS Code 本地配置（可选）
+.vscode/
+
+# 忽略临时数据文件（如果你不想把测试用例传上去，可以取消下面几行的注释）
+# members.txt
+# coaches.txt
+# courses.txt
