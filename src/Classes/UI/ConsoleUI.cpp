@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <limits>
 #include "../../sqlite3.h"
 
 void ConsoleUI::showMainMenu() {
@@ -56,8 +57,18 @@ void ConsoleUI::promptAddMember() {
     std::string id, name, phone;
     double balance;
     int memberType = 0;
-    std::cout << "请输入会员类型(例如1): ";
-    std::cin >> memberType;
+    while (true) {
+        std::cout << "请输入会员类型(1/2): ";
+        std::cin >> memberType;
+        
+        if (std::cin.fail() || (memberType != 1 && memberType != 2)) {
+            std::cout << "错误输入，请重新输入！" << std::endl;
+            std::cin.clear(); //清除 std::cin 的错误状态标志
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); //清空输入缓冲区里的无效字符（如输入的中文字符）
+        } else {
+            break; 
+        }
+    }
     std::cout << "请输入身份证号: ";
     std::cin >> id;
     std::cout << "请输入姓名: ";
@@ -506,4 +517,3 @@ void ConsoleUI::loadData() {
     sqlite3_close(db);
     std::cout << "数据加载成功！" << std::endl;
 }
-
