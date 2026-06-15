@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include "../../sqlite3.h"
 
 void ConsoleUI::showMainMenu() {
     loadData(); // 加载数据
@@ -374,58 +375,135 @@ void ConsoleUI::promptSearchAndReviseCoach() {
     }
 }
 
-// ============= 数据持久化 =============
+
 void ConsoleUI::saveData() {
-    std::ofstream memFile("members.txt");
-    if(memFile.is_open()){
-        for(const auto& member : memberManager_.getAllMembers()){
-            memFile << member->getMemberId() << " " << member->getId() << " " << member->getName() << " " << member->getPhone() << " " << member->getBalance() << "\n";
-        }
-        memFile.close();
+    sqlite3* db;
+    char* zErrMsg = 0;
+    int rc = sqlite3_open("gym.db", &db);
+    if (rc) {
+        std::cerr << "Can't open database: " << sqlite3_errmsg(db) << "\n";
+        return;
     }
-    std::ofstream courseFile("courses.txt");
-    if(courseFile.is_open()){
-        for(const auto& course : courseManager_.getAllCourses()){
-            courseFile << course->getName() << " " << course->getCoachName() << " " << course->getCoachId() << " " << course->getCourseNumber() << " " << course->getPrice() << "\n";
-        }
-        courseFile.close();
+
+    const char* sql = "CREATE TABLE IF NOT EXISTS members (memberId TEXT, id TEXT, name TEXT, phone TEXT, balance REAL);"
+                      "CREATE TABLE IF NOT EXISTS courses (name TEXT, coachName TEXT, coachId TEXT, courseNum TEXT, price REAL);"
+                      "CREATE TABLE IF NOT EXISTS coaches (id TEXT, name TEXT, phone TEXT, coachId TEXT);"
+                      "DELETE FROM members;"
+                      "DELETE FROM courses;"
+                      "DELETE FROM coaches;";
+    rc = sqlite3_exec(db, sql, 0, 0, &zErrMsg);
+    if (rc != SQLITE_OK) {
+        std::cerr << "SQL error: " << zErrMsg << "\n";
+        sqlite3_free(zErrMsg);
     }
-    std::ofstream coachFile("coaches.txt");
-    if(coachFile.is_open()){
-        for(const auto& coach : coachManager_.getAllCoaches()){
-            coachFile << coach->getId() << " " << coach->getName() << " " << coach->getPhone() << " " << coach->getCoachId() << "\n";
-        }
-        coachFile.close();
+
+    sqlite3_stmt* stmt;
+    const char* insertMemberSql = "INSERT INTO members (memberId, id, name, phone, balance) VALUES (?, ?, ?, ?, ?);";
+    sqlite3_prepare_v2(db, insertMemberSql, -1, &stmt, 0);
+    for (const auto& member : memberManager_.getAllMembers()) {
+        sqlite3_bind_text(stmt, 1, member->getMemberId().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 2, member->getId().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 3, member->getName().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 4, member->getPhone().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_double(stmt, 5, member->getBalance());
+        sqlite3_step(stmt);
+        sqlite3_reset(stmt);
     }
+    sqlite3_finalize(stmt);
+
+    const char* insertCourseSql = "INSERT INTO courses (name, coachName, coachId, courseNum, price) VALUES (?, ?, ?, ?, ?);";
+    sqlite3_prepare_v2(db, insertCourseSql, -1, &stmt, 0);
+    for (const auto& course : courseManager_.getAllCourses()) {
+        sqlite3_bind_text(stmt, 1, course->getName().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 2, course->getCoachName().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 3, course->getCoachId().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 4, course->getCourseNumber().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_double(stmt, 5, course->getPrice());
+        sqlite3_step(stmt);
+        sqlite3_reset(stmt);
+    }
+    sqlite3_finalize(stmt);
+
+    const char* insertCoachSql = "INSERT INTO coaches (id, name, phone, coachId) VALUES (?, ?, ?, ?);";
+    sqlite3_prepare_v2(db, insertCoachSql, -1, &stmt, 0);
+    for (const auto& coach : coachManager_.getAllCoaches()) {
+        sqlite3_bind_text(stmt, 1, coach->getId().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 2, coach->getName().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 3, coach->getPhone().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 4, coach->getCoachId().c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_step(stmt);
+        sqlite3_reset(stmt);
+    }
+    sqlite3_finalize(stmt);
+
+    sqlite3_close(db);
     std::cout << "数据保存成功！" << std::endl;
 }
 
 void ConsoleUI::loadData() {
-    std::ifstream memFile("members.txt");
-    if(memFile.is_open()){
-        std::string mId, id, name, phone;
-        double balance;
-        while(memFile >> mId >> id >> name >> phone >> balance){
+    sqlite3* db;
+    int rc = sqlite3_open("gym.db", &db);
+    if (rc) {
+        return;
+    }
+
+    const char* sql = "CREATE TABLE IF NOT EXISTS members (memberId TEXT, id TEXT, name TEXT, phone TEXT, balance REAL);"
+                      "CREATE TABLE IF NOT EXISTS courses (name TEXT, coachName TEXT, coachId TEXT, courseNum TEXT, price REAL);"
+                      "CREATE TABLE IF NOT EXISTS coaches (id TEXT, name TEXT, phone TEXT, coachId TEXT);";
+    sqlite3_exec(db, sql, 0, 0, 0);
+
+    sqlite3_stmt* stmt;
+    rc = sqlite3_prepare_v2(db, "SELECT memberId, id, name, phone, balance FROM members;", -1, &stmt, 0);
+    if (rc == SQLITE_OK) {
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            const char* c_mId = (const char*)sqlite3_column_text(stmt, 0);
+            const char* c_id = (const char*)sqlite3_column_text(stmt, 1);
+            const char* c_name = (const char*)sqlite3_column_text(stmt, 2);
+            const char* c_phone = (const char*)sqlite3_column_text(stmt, 3);
+            std::string mId = c_mId ? c_mId : "";
+            std::string id = c_id ? c_id : "";
+            std::string name = c_name ? c_name : "";
+            std::string phone = c_phone ? c_phone : "";
+            double balance = sqlite3_column_double(stmt, 4);
             memberManager_.loadExistingMember(mId, id, name, phone, balance);
         }
-        memFile.close();
     }
-    std::ifstream courseFile("courses.txt");
-    if(courseFile.is_open()){
-        std::string name, coachName, coachId, courseNum;
-        double price;
-        while(courseFile >> name >> coachName >> coachId >> courseNum >> price){
+    sqlite3_finalize(stmt);
+
+    rc = sqlite3_prepare_v2(db, "SELECT name, coachName, coachId, courseNum, price FROM courses;", -1, &stmt, 0);
+    if (rc == SQLITE_OK) {
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            const char* c_name = (const char*)sqlite3_column_text(stmt, 0);
+            const char* c_coachName = (const char*)sqlite3_column_text(stmt, 1);
+            const char* c_coachId = (const char*)sqlite3_column_text(stmt, 2);
+            const char* c_courseNum = (const char*)sqlite3_column_text(stmt, 3);
+            std::string name = c_name ? c_name : "";
+            std::string coachName = c_coachName ? c_coachName : "";
+            std::string coachId = c_coachId ? c_coachId : "";
+            std::string courseNum = c_courseNum ? c_courseNum : "";
+            double price = sqlite3_column_double(stmt, 4);
             courseManager_.addCourse(name, coachName, coachId, courseNum, price);
         }
-        courseFile.close();
     }
-    std::ifstream coachFile("coaches.txt");
-    if(coachFile.is_open()){
-        std::string id, name, phone, coachId;
-        while(coachFile >> id >> name >> phone >> coachId){
+    sqlite3_finalize(stmt);
+
+    rc = sqlite3_prepare_v2(db, "SELECT id, name, phone, coachId FROM coaches;", -1, &stmt, 0);
+    if (rc == SQLITE_OK) {
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            const char* c_id = (const char*)sqlite3_column_text(stmt, 0);
+            const char* c_name = (const char*)sqlite3_column_text(stmt, 1);
+            const char* c_phone = (const char*)sqlite3_column_text(stmt, 2);
+            const char* c_coachId = (const char*)sqlite3_column_text(stmt, 3);
+            std::string id = c_id ? c_id : "";
+            std::string name = c_name ? c_name : "";
+            std::string phone = c_phone ? c_phone : "";
+            std::string coachId = c_coachId ? c_coachId : "";
             coachManager_.addCoach(id, name, phone, coachId);
         }
-        coachFile.close();
     }
+    sqlite3_finalize(stmt);
+
+    sqlite3_close(db);
     std::cout << "数据加载成功！" << std::endl;
 }
+

@@ -1,8 +1,7 @@
-#pragma once
+﻿#pragma once
 
 #include "Person.h"
 
-class Admin;
 
 class Member : public Person{
 
@@ -20,3 +19,4 @@ public:
     bool recharge(double amount); // 充值作为公开接口
     bool deductBalance(double amount); // 扣费接口（用于购买课程等）
 };
+

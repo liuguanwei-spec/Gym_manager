@@ -1,7 +1,0 @@
-Yoga Jane C003 Y001 150.0
-Boxing John C001 B001 200.0
-Pilates Smith C002 P001 180.0
-Swimming John C001 S001 120.0
-Zumba Mike C004 Z001 100.0
-CrossFit Mike C004 C004 250.0
-Aerobics Lisa C005 A001 130.0
