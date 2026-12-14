@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10.0)
-project(Gym_Vip_mannage_sys VERSION 0.1.0 LANGUAGES C CXX)
+project(GymManager VERSION 0.1.0 LANGUAGES C CXX)
 
 # 设置 C / C++ 标准
 set(CMAKE_C_STANDARD 11)
@@ -18,31 +18,40 @@ endif()
 find_package(Threads REQUIRED)
 
 # 将 SQLite3 单独编译为静态库，加快增量构建并隔离第三方 C 代码编译选项
-add_library(sqlite3_lib STATIC src/sqlite3.c)
-target_include_directories(sqlite3_lib PUBLIC src)
+add_library(sqlite3_lib STATIC src/third_party/sqlite3.c)
+target_include_directories(sqlite3_lib SYSTEM PUBLIC src/third_party)
 target_link_libraries(sqlite3_lib PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 
-add_executable(main
-    src/main.cpp
-    src/Classes/Managers/GymDatabase.cpp
-    src/Classes/Server/ApiServer.cpp
+add_library(gym_services STATIC
+    src/database/GymDatabase.cpp
+    src/services/Service.cpp
+    src/services/MemberService.cpp
+    src/services/CourseService.cpp
+    src/services/AccountService.cpp
+    src/services/ScheduleService.cpp
+    src/services/BookingService.cpp
+    src/services/DashboardService.cpp
 )
-target_include_directories(main PRIVATE src/Classes/Managers "${CMAKE_CURRENT_BINARY_DIR}")
-# 第三方单头文件库（cpp-httplib / nlohmann::json），作为 SYSTEM 引入以屏蔽其内部告警
-target_include_directories(main SYSTEM PRIVATE src/third_party)
+target_include_directories(gym_services PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_options(gym_services PRIVATE -Wall -Wextra)
+target_link_libraries(gym_services PUBLIC sqlite3_lib)
 
+add_executable(main src/main.cpp src/api/ApiServer.cpp)
 target_compile_options(main PRIVATE -Wall -Wextra)
+target_link_libraries(main PRIVATE gym_services)
 
-target_link_libraries(main PRIVATE sqlite3_lib)
-
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/schema.sql)
-file(READ src/schema.sql GYM_SCHEMA)
-configure_file(src/schema.h.in schema.h @ONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/database/schema.sql)
+file(READ src/database/schema.sql GYM_SCHEMA)
+configure_file(src/database/schema.h.in schema.h @ONLY)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(service_tests tests/service_flow.cpp)
+    target_link_libraries(service_tests PRIVATE gym_services)
+    add_test(NAME gym_services COMMAND service_tests)
+
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
-        add_test(NAME gym_api COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flow.py" $<TARGET_FILE:main>)
+        add_test(NAME gym_api COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/api_flow.py" $<TARGET_FILE:main>)
     endif()
 endif()

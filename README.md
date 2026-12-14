@@ -32,7 +32,7 @@ npm --prefix web run build
 
 启动脚本使用项目根目录的 `gym.db`。直接运行二进制文件时数据库位于当前工作目录。首次启动会在事务内创建或升级旧版三表数据库。升级前建议备份旧文件。老卡号以 2 开头的归入 VIP，其余归入普通会员。原余额作为期初余额保留，旧系统未记录的充值、购课和课时无法还原。旧课程引用的缺失教练按工号和姓名补录，证件和电话可后续补齐。重复证件、重复编号或无效价格等会使迁移回滚。
 
-[建表脚本](src/schema.sql) 包含以下 10 张基本表。另有一个查询视图 `credits` 汇总课时。
+[建表脚本](src/database/schema.sql) 包含以下 10 张基本表。另有一个查询视图 `credits` 汇总课时。
 
 | 表名 | 用途 |
 | --- | --- |
@@ -49,9 +49,38 @@ npm --prefix web run build
 
 金额以整数分保存。SQLite 触发器将充值入账、购买扣款与流水写入合并在同一条语句内，并在写入时检查排课、预约和签到约束。建表脚本由 CMake 嵌入程序，修改后需重新构建。
 
+## 项目目录
+
+| 路径 | 功能 |
+| --- | --- |
+| `src/api/` | HTTP 路由、响应和网页托管 |
+| `src/services/` | 业务服务和共用校验逻辑 |
+| `src/database/` | SQLite 连接、迁移、建表脚本与嵌入模板 |
+| `src/third_party/` | SQLite、cpp-httplib、nlohmann/json 源文件 |
+| `web/src/views/` | 各业务页面 |
+| `web/src/components/` | 通用资料管理和搜索下拉框 |
+| `tests/` | 业务层与 HTTP 接口回归测试 |
+
+## C++ 业务层
+
+[ApiServer](src/api/ApiServer.cpp) 解析 HTTP 请求，调用下列服务并将结果或异常转换为 HTTP 响应。服务通过构造函数接收同一个 [GymDatabase](src/database/GymDatabase.cpp) 连接，使用 JSON 传递字段，不依赖 HTTP 请求对象。API 层将同一连接上的操作串行化。
+
+| 服务 | 职责 |
+| --- | --- |
+| [MemberService](src/services/MemberService.cpp) | 注册与初始充值事务、会员资料、类型与折扣 |
+| [AccountService](src/services/AccountService.cpp) | 充值、购课、查询流水及剩余课时 |
+| [CourseService](src/services/CourseService.cpp) | 课程、教练、场地资料 |
+| [ScheduleService](src/services/ScheduleService.cpp) | 排课、查询课表、删除排课 |
+| [BookingService](src/services/BookingService.cpp) | 预约、取消、签到和状态查询 |
+| [DashboardService](src/services/DashboardService.cpp) | 首页指标、近七日趋势、近期课表和购课记录 |
+
+例如，购课请求由 `POST /api/purchases` 转交给 `AccountService::purchase`。服务校验课时，读取当前单价和会员实付比例，写入购买记录。SQLite 计算实付金额并通过触发器检查余额和扣款。服务返回实付金额和最新余额。
+
 ## 回归测试
 
-安装 Python 3（含 SQLite 3.31 或以上）后运行以下命令。测试在临时目录中启动 HTTP 服务并调用 API，覆盖新库、旧库升级和失败回滚。
+[gym_services](tests/service_flow.cpp) 直接调用服务，使用内存数据库验证注册回滚、折扣、扣款和签到，不需要启动服务器。可用 `ctest --test-dir build -R gym_services --output-on-failure` 单独运行。
+
+安装 Python 3（含 SQLite 3.31 或以上）后运行以下命令执行两组测试。[gym_api](tests/api_flow.py) 在临时目录中启动 HTTP 服务并调用 API，覆盖新库、旧库升级和失败回滚。
 
 ```bash
 ./build.sh

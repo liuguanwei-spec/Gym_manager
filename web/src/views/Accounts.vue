@@ -7,7 +7,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, options, yuan } from '../api'
 import { useAction, useData } from '../useData'
-import Picker from '../components/Picker.vue'
+import SearchSelect from '../components/SearchSelect.vue'
 
 const route = useRoute()
 const card = ref(route.query.memberId || '')
@@ -59,7 +59,7 @@ function save() {
     <template #header>
       <div class="toolbar">
         <div class="toolbar-actions">
-          <Picker v-model="card" :items="data.members" clearable placeholder="全部会员 · 姓名或卡号" style="width:240px" />
+          <SearchSelect v-model="card" :items="data.members" clearable placeholder="全部会员 · 姓名或卡号" style="width:240px" />
           <span v-if="member">{{ member.typeName }} · 余额 <strong>{{ yuan(member.balance) }}</strong></span>
         </div>
         <div class="toolbar-actions">
@@ -101,12 +101,12 @@ function save() {
   <el-dialog v-model="visible" :title="buying ? '购买课程' : '账户充值'" width="480px" :close-on-click-modal="false">
     <el-form label-width="96px" @submit.prevent>
       <el-form-item label="会员" required>
-        <Picker v-model="card" :items="data.members" placeholder="选择会员" no-data-text="请先注册会员" />
+        <SearchSelect v-model="card" :items="data.members" placeholder="选择会员" no-data-text="请先注册会员" />
         <div class="hint" v-if="member">余额 {{ yuan(member.balance) }} · {{ member.typeName }} · 实付 {{ member.percent }}%</div>
       </el-form-item>
       <template v-if="buying">
         <el-form-item label="课程" required>
-          <Picker v-model="courseNum" :items="data.courses" placeholder="选择课程" no-data-text="请先添加课程" />
+          <SearchSelect v-model="courseNum" :items="data.courses" placeholder="选择课程" no-data-text="请先添加课程" />
         </el-form-item>
         <el-form-item label="购买课时" required>
           <el-input-number v-model="units" :min="1" :max="10000" :precision="0" />

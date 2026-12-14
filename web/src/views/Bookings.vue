@@ -7,7 +7,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, options } from '../api'
 import { useData, useAction } from '../useData'
-import Picker from '../components/Picker.vue'
+import SearchSelect from '../components/SearchSelect.vue'
 
 const { data, load, loading, error } = useData(async () => {
   const [members, sessions, bookings, credits] = await Promise.all([
@@ -63,7 +63,7 @@ function change(row, checkin) {
     <template #header>
       <div class="toolbar">
         <div class="toolbar-actions">
-          <Picker v-model="card" :items="data.members" clearable placeholder="全部会员 · 姓名或卡号" style="width:230px" />
+          <SearchSelect v-model="card" :items="data.members" clearable placeholder="全部会员 · 姓名或卡号" style="width:230px" />
           <el-select v-model="status" clearable placeholder="全部状态" style="width:135px">
             <el-option v-for="(_, name) in statusTypes" :key="name" :value="name" />
           </el-select>
@@ -100,10 +100,10 @@ function change(row, checkin) {
   <el-dialog v-model="visible" title="新增预约" width="555px">
     <el-form label-width="75px" @submit.prevent>
       <el-form-item label="会员" required>
-        <Picker v-model="card" :items="data.members" placeholder="姓名或卡号" no-data-text="请先注册会员" />
+        <SearchSelect v-model="card" :items="data.members" placeholder="姓名或卡号" no-data-text="请先注册会员" />
       </el-form-item>
       <el-form-item label="排课" required>
-        <Picker v-model="sessionId" :items="sessions" placeholder="选择上课时间和课程" no-data-text="暂无可预约排课" />
+        <SearchSelect v-model="sessionId" :items="sessions" placeholder="选择上课时间和课程" no-data-text="暂无可预约排课" />
         <div v-if="session" class="hint">{{ session.venueName }} · 结束于 {{ session.ends }}</div>
       </el-form-item>
       <el-alert v-if="card && session" :closable="false" :type="available ? 'info' : 'warning'"

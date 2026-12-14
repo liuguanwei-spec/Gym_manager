@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_TYPE="${1:-Debug}"
 BUILD_DIR="${SCRIPT_DIR}/build"
 
-echo "[Info] Starting ${BUILD_TYPE} build for Gym_Vip_mannage_sys..."
+echo "[Info] Starting ${BUILD_TYPE} build for GymManager..."
 
 cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
     -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \

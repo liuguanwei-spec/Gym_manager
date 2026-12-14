@@ -7,7 +7,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, options } from '../api'
 import { useData, useAction } from '../useData'
-import Picker from '../components/Picker.vue'
+import SearchSelect from '../components/SearchSelect.vue'
 
 const { data, load, loading, error } = useData(async () => {
   const [sessions, courses, coaches, venues] = await Promise.all([
@@ -84,11 +84,11 @@ onMounted(() => { if (route.query.action === 'add') open() })
   <el-dialog v-model="visible" title="新增排课" width="480px" :close-on-click-modal="false">
     <el-form label-width="110px" @submit.prevent>
       <el-form-item label="课程" required>
-        <Picker v-model="form.courseNum" :items="data.courses" @change="chooseCourse" no-data-text="请先添加课程" />
+        <SearchSelect v-model="form.courseNum" :items="data.courses" @change="chooseCourse" no-data-text="请先添加课程" />
       </el-form-item>
-      <el-form-item label="教练" required><Picker v-model="form.coachId" :items="data.coaches" /></el-form-item>
+      <el-form-item label="教练" required><SearchSelect v-model="form.coachId" :items="data.coaches" /></el-form-item>
       <el-form-item label="场地" required>
-        <Picker v-model="form.venueId" :items="data.venues" @change="form.seats = venue.capacity" no-data-text="请先添加场地" />
+        <SearchSelect v-model="form.venueId" :items="data.venues" @change="form.seats = venue.capacity" no-data-text="请先添加场地" />
       </el-form-item>
       <el-form-item v-for="(label, key) in { starts:'开始时间', ends:'结束时间' }" :key="key" :label="label" required>
         <el-date-picker v-model="form[key]" type="datetime" format="YYYY-MM-DD HH:mm" value-format="YYYY-MM-DD HH:mm"

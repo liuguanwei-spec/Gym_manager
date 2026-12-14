@@ -53,9 +53,9 @@ void GymDatabase::change(const std::string& sql, const Row& params, const std::s
     if (!sqlite3_changes(db.get())) throw std::runtime_error(missing);
 }
 
-GymDatabase::GymDatabase() {
+GymDatabase::GymDatabase(const std::string& path) {
     sqlite3* raw = nullptr;
-    int status = sqlite3_open("gym.db", &raw);
+    int status = sqlite3_open(path.c_str(), &raw);
     db.reset(raw);
     if (status != SQLITE_OK) fail();
     sqlite3_busy_timeout(raw, 3000);
@@ -90,18 +90,11 @@ void GymDatabase::migrate() {
     )SQL");
 }
 
-std::string GymDatabase::registerMember(const Row& fields, const std::string& initial) {
+void GymDatabase::transaction(const std::function<void()>& operation) {
     script("BEGIN IMMEDIATE");
     try {
-        auto card = query(R"SQL(
-            INSERT INTO members(memberId,typeId,id,name,phone)
-            VALUES(?1 || printf('%07d',abs(random()%10000000)),?1,?2,?3,?4)
-            RETURNING memberId
-        )SQL", fields)[0][0];
-        if (initial != "0")
-            change("INSERT INTO recharges(memberId,amount) VALUES(?,?)", {card, initial});
+        operation();
         script("COMMIT");
-        return card;
     } catch (...) {
         script("ROLLBACK");
         throw;
