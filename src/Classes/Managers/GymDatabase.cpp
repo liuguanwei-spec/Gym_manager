@@ -20,7 +20,7 @@ void GymDatabase::script(const char* sql) {
     if (sqlite3_exec(db.get(), sql, nullptr, nullptr, nullptr) != SQLITE_OK) fail();
 }
 
-GymDatabase::Rows GymDatabase::query(const std::string& sql, const Row& params) {
+void GymDatabase::each(const std::string& sql, const Row& params, const Visitor& visit) {
     sqlite3_stmt* raw = nullptr;
     if (sqlite3_prepare_v2(db.get(), sql.c_str(), -1, &raw, nullptr) != SQLITE_OK) fail();
     std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> stmt(raw, sqlite3_finalize);
@@ -30,17 +30,21 @@ GymDatabase::Rows GymDatabase::query(const std::string& sql, const Row& params) 
     for (const auto& value : params) {
         if (sqlite3_bind_text(raw, index++, value.c_str(), -1, SQLITE_TRANSIENT) != SQLITE_OK) fail();
     }
-    Rows rows;
     int status;
-    while ((status = sqlite3_step(raw)) == SQLITE_ROW) {
+    while ((status = sqlite3_step(raw)) == SQLITE_ROW) visit(raw);
+    if (status != SQLITE_DONE) fail();
+}
+
+GymDatabase::Rows GymDatabase::query(const std::string& sql, const Row& params) {
+    Rows rows;
+    each(sql, params, [&rows](sqlite3_stmt* stmt) {
         Row row;
-        for (int col = 0; col < sqlite3_column_count(raw); ++col) {
-            auto value = sqlite3_column_text(raw, col);
+        for (int col = 0; col < sqlite3_column_count(stmt); ++col) {
+            auto value = sqlite3_column_text(stmt, col);
             row.emplace_back(value ? reinterpret_cast<const char*>(value) : "");
         }
         rows.push_back(std::move(row));
-    }
-    if (status != SQLITE_DONE) fail();
+    });
     return rows;
 }
 

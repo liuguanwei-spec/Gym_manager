@@ -17,3 +17,7 @@ Makefile
 *.db
 *.sqlite
 *.sqlite3
+
+# Vue / Vite
+web/node_modules/
+web/dist/

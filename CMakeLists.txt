@@ -22,17 +22,14 @@ add_library(sqlite3_lib STATIC src/sqlite3.c)
 target_include_directories(sqlite3_lib PUBLIC src)
 target_link_libraries(sqlite3_lib PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 
-# 收集项目 C++ 源码
-file(GLOB_RECURSE CPP_SRC_LIST CONFIGURE_DEPENDS "src/*.cpp")
-
-add_executable(main ${CPP_SRC_LIST})
-
-target_include_directories(main PRIVATE
-    src
-    src/Classes/Entities
-    src/Classes/Managers
-    src/Classes/UI
+add_executable(main
+    src/main.cpp
+    src/Classes/Managers/GymDatabase.cpp
+    src/Classes/Server/ApiServer.cpp
 )
+target_include_directories(main PRIVATE src/Classes/Managers "${CMAKE_CURRENT_BINARY_DIR}")
+# 第三方单头文件库（cpp-httplib / nlohmann::json），作为 SYSTEM 引入以屏蔽其内部告警
+target_include_directories(main SYSTEM PRIVATE src/third_party)
 
 target_compile_options(main PRIVATE -Wall -Wextra)
 
@@ -41,12 +38,11 @@ target_link_libraries(main PRIVATE sqlite3_lib)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/schema.sql)
 file(READ src/schema.sql GYM_SCHEMA)
 configure_file(src/schema.h.in schema.h @ONLY)
-target_include_directories(main PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
-        add_test(NAME gym_flow COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flow.py" $<TARGET_FILE:main>)
+        add_test(NAME gym_api COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flow.py" $<TARGET_FILE:main>)
     endif()
 endif()
