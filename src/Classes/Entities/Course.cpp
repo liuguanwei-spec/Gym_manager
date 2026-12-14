@@ -1,4 +1,4 @@
-﻿#include "Course.h"
+#include "Course.h"
 #include <iostream>
 
 Course::Course(const std::string& name,const std::string& coachName,const std::string& coachId,const std::string& courseNumber,const double price):

@@ -1,4 +1,4 @@
-﻿#include "MemberManager.h"
+#include "MemberManager.h"
 #include <random>
 #include <algorithm>
 

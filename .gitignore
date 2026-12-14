@@ -1,17 +1,16 @@
-# 忽略 CMake 编译产物
+# CMake 与编译产物
 build/
 CMakeCache.txt
 CMakeFiles/
 Makefile
 *.cmake
-*.exe
-*.obj
-*.pdb
-*.ilk
-*.tlog
-*.lastbuildstate
+*.o
+*.a
+*.dylib
+*.dSYM/
 
-
+# macOS 与编辑器配置
+.DS_Store
 .vscode/
 
 # SQLite3 数据库文件

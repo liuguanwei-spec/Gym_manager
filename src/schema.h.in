@@ -1,0 +1,2 @@
+#pragma once
+constexpr auto schema = R"SQL(@GYM_SCHEMA@)SQL";

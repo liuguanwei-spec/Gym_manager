@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Person.h"
 
@@ -7,7 +7,7 @@ class Member : public Person{
 
 protected:
     std::string memberId_;
-    
+    std::string memberType_;
 private:
     double balance_;
 public:
@@ -19,4 +19,3 @@ public:
     bool recharge(double amount); // 充值作为公开接口
     bool deductBalance(double amount); // 扣费接口（用于购买课程等）
 };
-

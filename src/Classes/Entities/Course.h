@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <string>
 #include <vector>
 
@@ -8,6 +8,7 @@ protected:
     std::string coachName_;
     std::string coachId_;
     std::string courseNumber_;
+    std::string classRoom;
 private:
     double price_;
 public:

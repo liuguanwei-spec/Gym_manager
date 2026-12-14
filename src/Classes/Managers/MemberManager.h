@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Member.h"
 #include <vector>
 #include <memory>

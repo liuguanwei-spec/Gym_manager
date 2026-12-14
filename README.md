@@ -1,115 +1,52 @@
-# 健身房会员管理系统 (Gym VIP Management System)
+# 健身房会员管理系统
 
-本项目是一个基于 C++14/17 标准开发的健身房终端管理系统。系统涵盖了会员的办卡、充值、扣费（购买课程），以及健身房教练与课程资源的增删改查。采用面向对象的设计思想，分离了 UI 交互、业务逻辑和数据实体。
+C++17 中文控制台程序，内置 SQLite。使用 CMake 3.12 或以上版本和支持 C++17 的编译器。
 
-## ⚙️ 编译与运行
+```bash
+./build.sh
+./run
+```
 
-项目根目录下提供了快捷脚本：
-- **build.bat**: 自动构建目录并调用 CMake 进行编译。
-- **run.bat**: 直接启动已编译好的可执行程序。
+输入菜单编号后按回车。输入 `/` 取消当前操作，输入 `0` 返回上级菜单或退出。修改资料时，回车跳过不需要修改的字段。每次操作即时保存。
 
-## 📊 系统架构设计
+## 从办卡到签到
 
-### 1. 业务交互流程图
+1. 在「3 教练管理」新增教练，记下工号。在「5 场地管理」新建场地并设置容量。
+2. 在「2 课程管理」新增课程，指定默认教练和每课时单价。
+3. 在「4 会员类型与折扣」查看或调整实付百分比。默认普通会员为 100%，VIP 为 90%。在「1 会员管理」注册并记下系统生成的卡号。初始充值可以填 0。
+4. 在「6 充值、购课与记录」按卡号充值，再选择课程号和课时数。举例来说，VIP 购买 5 课时、每课时 80 元，实付 360 元。按订单总额四舍五入到分，金额必须为正。后续改价或调折扣不会改变历史实付金额。
+5. 在「7 课程排课」指定课程、教练、场地、起止时间和人数上限。时间按本机当地时间输入，例如 `2026-12-20 14:30`。上限不能超过场地容量。同一教练或场地的时段不能重叠，允许前一场结束时下一场开始。
+6. 在「8 预约与签到」输入卡号和排课号预约。允许在课程结束前预约，签到须在开始时间至结束时间之间，不含结束时刻。现场演示可创建一个已开始且尚未结束的时段。
+7. 回到「6」查看充值、消费和剩余课时，查询时卡号留空可查看全部。菜单「8」可查签到时间或取消尚未签到、尚未结束的预约。
 
-`mermaid
-graph TD
-    A([程序启动 main.exe]) --> B[显示主菜单 ConsoleUI::showMainMenu]
-    B -->|调用 loadData| C{加载本地数据}
-    C --> D[等待用户选择]
-    
-    D -->|选择 1| E[会员管理模块 showMemberMenu]
-    D -->|选择 2| F[课程管理模块 showCourseMenu]
-    D -->|选择 3| G[教练管理模块 showCoachMenu]
-    D -->|选择 0| H[保存数据 saveData]
-    
-    H --> I([系统退出])
+剩余课时等于该会员该课程累计购买量减去签到次数。可预约课时还要扣除待签到的预约数。重复预约、会员时间冲突、超员和重复签到会被拒绝。取消预约或到期未签到会释放占用的课时。有关联记录的资料不能直接删除。
 
-    E --> E1[添加会员 promptAddMember]
-    E --> E2[搜索与修改会员 promptReviseMemberInfo]
-    E --> E3[购买课程扣费 promptBuyCourse]
-    
-    F --> F1[添加课程 promptAddCourse]
-    F --> F2[修改与删除课程 promptSearchAndReviseCourse]
+## 数据库
 
-    G --> G1[添加教练 promptAddCoach]
-    G --> G2[修改与删除教练 promptSearchAndReviseCoach]
+启动脚本使用项目根目录的 `gym.db`。直接运行二进制文件时数据库位于当前工作目录。首次启动会在事务内创建或升级旧版三表数据库。升级前建议备份旧文件。老卡号以 2 开头的归入 VIP，其余归入普通会员。原余额作为期初余额保留，旧系统未记录的充值、购课和课时无法还原。旧课程引用的缺失教练按工号和姓名补录，证件和电话可后续补齐。重复证件、重复编号或无效价格等会使迁移回滚。
 
-    E1 -.-> M1[MemberManager::addMember]
-    E2 -.-> M2[MemberManager::searchMembers 等 API]
-    E3 -.-> M4[Member::deductBalance]
-    
-    F1 -.-> C1[CourseManager::addCourse]
-    F2 -.-> C2[CourseManager::searchCourses 等 API]
-    
-    G1 -.-> Co1[CoachManager::addCoach]
-    G2 -.-> Co2[CoachManager::searchCoaches 等 API]
-`
+[建表脚本](src/schema.sql) 包含以下 10 张基本表。另有一个查询视图 `credits` 汇总课时。
 
-### 2. 类层级类图 (UML)
+| 表名 | 用途 |
+| --- | --- |
+| member_types | 类型名称和实付百分比 |
+| members | 卡号、证件、姓名、电话、类型及余额 |
+| coaches | 教练工号和个人资料 |
+| courses | 课程号、名称、默认教练及单价 |
+| venues | 场地和容量 |
+| recharges | 初始充值及后续充值流水 |
+| purchases | 购买课时、成交时的单价、实付比例和金额 |
+| schedules | 实际授课教练、场地、时间及人数上限 |
+| bookings | 会员和排课之间的预约关系 |
+| attendance | 每笔预约唯一的签到时间 |
 
-`mermaid
-classDiagram
-    class ConsoleUI {
-        -MemberManager memberManager_
-        -CourseManager courseManager_
-        -CoachManager coachManager_
-        +showMainMenu()
-        +loadData()
-        +saveData()
-    }
+金额以整数分保存。SQLite 触发器将充值入账、购买扣款与流水写入合并在同一条语句内，并在写入时检查排课、预约和签到约束。建表脚本由 CMake 嵌入程序，修改后需重新构建。
 
-    class MemberManager {
-        -vector~unique_ptr~Member~~ memberList_
-        +addMember(...)
-        +searchMembers(...)
-    }
+## 回归测试
 
-    class CourseManager {
-        -vector~unique_ptr~Course~~ courseList_
-        +addCourse(...)
-        +searchCourses(...)
-    }
+安装 Python 3（含 SQLite 3.31 或以上）后运行以下命令。测试在临时目录中操作真实控制台，覆盖新库、旧库升级和失败回滚。
 
-    class CoachManager {
-        -vector~unique_ptr~Coach~~ coachList_
-        +addCoach(...)
-        +searchCoaches(...)
-    }
-
-    class Person {
-        <<abstract>>
-        #string id_
-        #string name_
-        #string phone_
-        +displayInfo()*
-    }
-
-    class Member {
-        #string memberId_
-        -double balance_
-        +displayInfo()
-        +recharge()
-        +deductBalance()
-    }
-
-    class Coach {
-        -string coachId_
-        +displayInfo()
-    }
-
-    class Course {
-        #string name_
-        #string courseNumber_
-        -double price_
-    }
-    
-    ConsoleUI *-- MemberManager
-    ConsoleUI *-- CourseManager
-    ConsoleUI *-- CoachManager
-    MemberManager *-- Member
-    CourseManager *-- Course
-    CoachManager *-- Coach
-    Person <|-- Member
-    Person <|-- Coach
-`
+```bash
+./build.sh
+ctest --test-dir build --output-on-failure
+```
