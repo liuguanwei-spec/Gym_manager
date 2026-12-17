@@ -6,10 +6,12 @@
 #include <utility>
 
 namespace service {
+// 条件不满足时抛出带指定提示的异常.
 inline void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
+// 取出可选值, 值不存在时抛出带指定提示的异常.
 template<class T>
 T required(std::optional<T> value, const char* message) {
     require(value.has_value(), message);

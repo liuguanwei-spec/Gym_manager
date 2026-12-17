@@ -3,9 +3,11 @@
 
 using namespace service;
 
+// 初始化排课和预约检查所需的仓库.
 ScheduleService::ScheduleService(Database& db)
     : db_(db), schedules_(db), courses_(db), coaches_(db), venues_(db), bookings_(db) {}
 
+// 检查排课时间, 课程, 教练, 场地容量及时间冲突.
 void ScheduleService::validate(const Schedule& value, bool editing) {
     checkTime(value.getStarts());
     checkTime(value.getEnds());
@@ -19,6 +21,7 @@ void ScheduleService::validate(const Schedule& value, bool editing) {
     require(!schedules_.hasConflict(value, exclude), "教练或场地时间冲突");
 }
 
+// 校验并新增排课.
 void ScheduleService::addSchedule(const Schedule& value) {
     Transaction tx(db_);
     validate(value, false);
@@ -26,6 +29,7 @@ void ScheduleService::addSchedule(const Schedule& value) {
     tx.commit();
 }
 
+// 更新排课, 已有预约时保留原课程和上课时间.
 void ScheduleService::updateSchedule(const Schedule& value) {
     Transaction tx(db_);
     auto old = getSchedule(value.getSessionId());
@@ -42,6 +46,7 @@ void ScheduleService::updateSchedule(const Schedule& value) {
     tx.commit();
 }
 
+// 删除尚无预约的排课.
 void ScheduleService::deleteSchedule(std::int64_t sessionId) {
     Transaction tx(db_);
     getSchedule(sessionId);
@@ -50,14 +55,17 @@ void ScheduleService::deleteSchedule(std::int64_t sessionId) {
     tx.commit();
 }
 
+// 按排课编号查询场次详情.
 Schedule ScheduleService::getSchedule(std::int64_t sessionId) {
     return required(schedules_.findById(sessionId), "排课不存在");
 }
 
+// 查询所有排课.
 std::vector<Schedule> ScheduleService::getAllSchedules() {
     return schedules_.findAll();
 }
 
+// 查询指定课程的所有场次.
 std::vector<Schedule> ScheduleService::getCourseSchedules(const std::string& courseNumber) {
     return schedules_.findByCourseNumber(courseNumber);
 }

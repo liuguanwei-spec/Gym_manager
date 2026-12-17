@@ -3,9 +3,11 @@
 
 using namespace service;
 
+// 初始化预约和签到所需的仓库.
 BookingService::BookingService(Database& db)
     : db_(db), members_(db), schedules_(db), bookings_(db), attendance_(db), purchases_(db) {}
 
+// 检查开课时间, 重复预约, 余位和可用课时后创建预约.
 void BookingService::book(const Booking& booking) {
     const auto& member = booking.getMemberId();
     const auto& now = booking.getCreated();
@@ -26,6 +28,7 @@ void BookingService::book(const Booking& booking) {
     tx.commit();
 }
 
+// 在开课前取消尚未签到的预约.
 void BookingService::cancelBooking(std::int64_t bookingId, const std::string& now) {
     checkTime(now);
     Transaction tx(db_);
@@ -37,6 +40,7 @@ void BookingService::cancelBooking(std::int64_t bookingId, const std::string& no
     tx.commit();
 }
 
+// 在上课期间验证预约并记录签到, 核销一个课时.
 void BookingService::checkIn(const Attendance& record) {
     checkTime(record.getChecked());
     Transaction tx(db_);
@@ -52,18 +56,22 @@ void BookingService::checkIn(const Attendance& record) {
     tx.commit();
 }
 
+// 按预约编号查询预约详情.
 Booking BookingService::getBooking(std::int64_t bookingId) {
     return required(bookings_.findById(bookingId), "预约不存在");
 }
 
+// 查询指定会员的所有预约.
 std::vector<Booking> BookingService::getMemberBookings(const std::string& memberId) {
     return bookings_.findByMemberId(memberId);
 }
 
+// 查询指定排课场次的所有预约.
 std::vector<Booking> BookingService::getSessionBookings(std::int64_t sessionId) {
     return bookings_.findBySessionId(sessionId);
 }
 
+// 查询指定会员的签到记录.
 std::vector<Attendance> BookingService::getAttendanceRecords(const std::string& memberId) {
     return attendance_.findByMemberId(memberId);
 }

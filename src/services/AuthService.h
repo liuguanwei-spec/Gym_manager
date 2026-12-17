@@ -15,6 +15,7 @@ class AuthService {
     Clock::time_point retryAfter_{};
 public:
     static constexpr int lifetime = 8 * 60 * 60;
+    // 使用指定数据库初始化管理员仓库.
     explicit AuthService(Database& db) : admins_(db) {}
     void createAdmin(const std::string& name, const std::string& password);
     std::string login(const std::string& name, const std::string& password);
